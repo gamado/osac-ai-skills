@@ -19,10 +19,32 @@ python3 cluster-tool boot --flavor sno-4-22 --name <name> \
 - The clone's kubeconfig lands at `~/.kube/<name>.kubeconfig`; the
   cluster's names (e.g. `api.test-infra-cluster-<name>.redhat.com`)
   resolve only on the host itself, through the cluster-tool dnsmasq.
-- If the flavor is missing, pull it once per host:
-  `cluster-tool pull quay.io/osac-project/cluster-flavors:sno-4-22`
-  (~10 min, ~52 GiB). Requires a quay login on that host — see
-  [rebuild.md](rebuild.md) for the lab-side transfer alternative.
+- **Flavor sourcing — check local copies before downloading anything**
+  (the flavor is ~52 GiB and the quay repository is private). Try in
+  this order:
+  1. **Already on the host**: look for the flavor directory under the
+     cluster-tool data path (e.g. `/home/cluster-tool/flavors/<flavor>`)
+     and its entry in `~/.config/cluster-tool/state.json`. If present,
+     `boot` needs no download at all.
+  2. **Sibling lab host that has run this flow** (no quay credentials
+     needed): `rsync -a --partial --append-verify` of the flavor
+     directory from the sibling's cluster-tool data path, sha256-verify
+     the tree against the source, and copy the flavor's `state.json`
+     entry if the target host has none. Lab-side transfers of tens of
+     GiB finish in minutes — see [rebuild.md](rebuild.md).
+  3. **Pull from quay — only when the flavor is absent everywhere or a
+     newer flavor version is actually needed**:
+     `cluster-tool pull quay.io/osac-project/cluster-flavors:sno-4-22`
+     (~10 min). The repository is private: it requires
+     `podman login quay.io` on that host with an account that has read
+     access to the `osac-project` org (the user's or team's quay
+     account — never stored in this skill). Registry digest checks
+     need that same login; the credential-free integrity check is the
+     sha256 of a transferred flavor tree against its source host.
+  The flavor is versioned by OCP version (the tag, e.g. `sno-4-22`),
+  not by OSAC RC — the RC is installed on top afterwards, so a local
+  flavor stays valid across RCs of the same OCP version. Download a
+  new flavor only when CI declares one the host does not have:
   `sno-4-22` is what CI's VMaaS workflow declares as its default
   flavor (the `flavor-image` input of `e2e-vmaas-full-install.yml` in
   `osac-test-infra`) — check there when CI moves to a newer flavor.

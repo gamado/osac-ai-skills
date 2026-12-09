@@ -2,7 +2,7 @@
 name: osac-test-env
 description: Provision a disposable OSAC test environment on a lab hypervisor - boot a single-node OpenShift cluster from the sno-4-22 cluster-tool flavor and install the OSAC release under test on it, replicating the CI topology. Use when the user wants a test environment for RC or release testing, asks to deploy an OSAC release on a lab host, wants a CI-like or CI-replica environment, or wants to rebuild or refresh a test cluster.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # osac-test-env — CI-replica test environment
@@ -56,11 +56,17 @@ operators (seen as "Orphan object exists" reconcile loops).
 5. **cluster-tool**: cloned on the host and connected in local mode.
    The `osac-cluster` skill covers its installation and general use;
    RHEL 8 hosts need `python3.8` explicitly.
-6. **The release to install**: unless the user pinned one, use the
+6. **Flavor presence**: check for the flavor locally before planning
+   any download — on the host's cluster-tool data path first, then
+   sibling lab hosts (lab-side transfer, no credentials), and only
+   then a quay pull (private repo, needs `osac-project` org access).
+   The sourcing order and integrity checks are in
+   [references/deploy.md](references/deploy.md).
+7. **The release to install**: unless the user pinned one, use the
    latest RC: `git ls-remote --tags origin 'osac/v*-rc*' | sort -V |
    tail -1`. Confirm the choice with the user before the ~45-minute
    install.
-7. **AAP license** (`license.zip`) placed at
+8. **AAP license** (`license.zip`) placed at
    `osac-installer/values/vmaas-ci/license.zip` in the checkout — the
    AAP bootstrap requires it. Check its validity: subscription
    manifests expire (the active one expires 2027-01-01) and an expired

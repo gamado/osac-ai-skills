@@ -37,7 +37,9 @@ disposable clones running indefinitely on shared hosts.
   `ssh-keygen -R <host>` and reconnect with `accept-new`.
 - **No quay login on the host** (root's podman auth is ephemeral or was
   wiped): either the user runs a one-time `podman login quay.io`, or
-  transfer the flavor **lab-side** from a host that has it:
+  transfer the flavor **lab-side** from a host that has it (the
+  preferred sourcing order's step 2 — see
+  [deploy.md](deploy.md)#flavor-sourcing):
   `rsync -a --partial --append-verify` of the flavor directory under the
   cluster-tool data path, then sha256-verify against the source and
   copy the flavor's entry into the host's cluster-tool `state.json` if
